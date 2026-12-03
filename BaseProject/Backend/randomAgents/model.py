@@ -22,9 +22,12 @@ class RandomModel(Model):
         self.grid = OrthogonalMooreGrid([width, height], torus=False, random=random)
 
         # Identify the coordinates of the border of the grid
-        border = [(x,y) for y in range(height)
-                    for x in range(width)
-                    if y in [0, height-1] or x in [0, width - 1]]
+        border = [
+            (x, y)
+            for y in range(height)
+            for x in range(width)
+            if y in [0, height - 1] or x in [0, width - 1]
+        ]
 
         # Create the border cells
         for i, cell in enumerate(self.grid):
@@ -55,5 +58,5 @@ class RandomModel(Model):
         self.running = True
 
     def step(self):
-        '''Advance the model by one step.'''
+        """Advance the model by one step."""
         self.agents.shuffle_do("step")

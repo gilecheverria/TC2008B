@@ -1,8 +1,10 @@
 "use strict";
 
-//const url = 'http://52.1.3.19:8585/api/';
-const url = 'http://localhost:5000/api/';
-const endpoint = 'AllAttempts';
+// API base URL is injected by the server (pageControllers.getApiBase) from the
+// server's environment variables (PORT, optional PUBLIC_HOST / PUBLIC_URL).
+// Fallback only for opening the page outside the server.
+const url = `${window.API_BASE || 'http://localhost:5000/'}api/`;
+const endpoint = 'allAttempts';
 
 let chart = null;
 let intervalID = null;
@@ -66,8 +68,8 @@ async function update_chart(){
         const teamNames = data.map((row) => row['Team_name']);
         const valuesCurrent = data.map((row) => row['attempt_current_cars']);
         const valuesArrived = data.map((row) => row['attempt_total_arrived']);
-        const bgColorsCurrent = teamNames.map((name, index) => colors[index % colors.length]);
-        const bgColorsArrived = teamNames.map((name, index) => colors[index + 2 % colors.length]);
+        const bgColorsCurrent = teamNames.map((_name, index) => colors[index % colors.length]);
+        const bgColorsArrived = teamNames.map((_name, index) => colors[index + 2 % colors.length]);
         
         chart.data.labels = teamNames;
         chart.data.datasets[0].data = valuesCurrent;

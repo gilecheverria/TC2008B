@@ -1,0 +1,27 @@
+# JavaScript / Node dependencies
+node_modules/
+
+# npm
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+yarn.lock
+package-lock.json
+
+# Local environment / secrets (keep .env_example committed as reference)
+.env
+.env.local
+.env.*
+!.env_example
+
+# Build / output artifacts
+dist/
+build/
+*.tsbuildinfo
+
+# Logs and caches
+logs/
+*.log
+coverage/
+.nyc_output/
+.DS_Store

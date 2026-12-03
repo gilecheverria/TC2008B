@@ -1,6 +1,26 @@
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv/config';
 
+// Single shared connection pool for the whole process. Created lazily on
+// first use and reused by every request.
+let sharedPool = null;
+
+function getPool() {
+    if (sharedPool === null) {
+        sharedPool = mysql.createPool({
+            host: process.env.DB_HOST,
+            port: process.env.DB_PORT ? Number(process.env.DB_PORT) : 3306,
+            user: process.env.DB_USER,
+            password: process.env.DB_PASSWORD,
+            database: process.env.DB_NAME,
+            waitForConnections: true,
+            connectionLimit: 10,
+            queueLimit: 0
+        });
+    }
+    return sharedPool;
+}
+
 class DatabaseController {
   constructor() {
     this.connection = null;
@@ -8,13 +28,8 @@ class DatabaseController {
 
   async connect() {
     try{
-      console.log("Connecting to database");
-      this.connection = await mysql.createConnection({
-        host: process.env.DB_HOST,
-        user: process.env.DB_USER,
-        password: process.env.DB_PASSWORD,
-        database: process.env.DB_NAME
-      });
+      console.log("Using shared database connection pool");
+      this.connection = getPool();
     }
     catch(error){
       console.error('Error connecting to database:', error);
@@ -22,19 +37,21 @@ class DatabaseController {
   }
 
   disconnect() {
-    try{
-        if(this.connection !== null){
-            this.connection.end();
-        }
-    }
-    catch(error){
-        console.error('Error disconnecting from database:', error);
-    }
-    finally{
-        console.log('Disconnected from database');
-    }
+    // The pool is process-wide and shared between requests; individual
+    // requests only release their pooled connection back.
+    this.connection = null;
   }
 }
+
+// End the pool cleanly (used by explicit teardown, e.g. SIGTERM if added later)
+async function endPool() {
+    if (sharedPool !== null) {
+        await sharedPool.end();
+        sharedPool = null;
+    }
+}
+
+export {endPool};
 
 function validateAttempt(req, res){
  

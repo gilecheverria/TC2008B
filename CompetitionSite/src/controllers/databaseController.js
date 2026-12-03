@@ -15,7 +15,12 @@ function getPool() {
             database: process.env.DB_NAME,
             waitForConnections: true,
             connectionLimit: 10,
-            queueLimit: 0
+            queueLimit: 0,
+            // MySQL 8 caching_sha2_password needs the server's RSA public key
+            // for the first plaintext login (no TLS on this internal LAN).
+            // Only acceptable because DB is on a trusted network; if this
+            // ever crosses the internet, switch to the `ssl` option instead.
+            allowPublicKeyRetrieval: true
         });
     }
     return sharedPool;
@@ -27,13 +32,12 @@ class DatabaseController {
   }
 
   async connect() {
-    try{
-      console.log("Using shared database connection pool");
-      this.connection = getPool();
-    }
-    catch(error){
-      console.error('Error connecting to database:', error);
-    }
+    console.log("Using shared database connection pool");
+    this.connection = getPool();
+    // Fail fast so callers get ONE clean error (ECONNREFUSED, etc.)
+    // instead of a follow-up "Cannot read properties of null (execute)".
+    // mysql2 pools connect lazily, so ping forces a real round-trip now.
+    await this.connection.query('SELECT 1');
   }
 
   disconnect() {
@@ -101,8 +105,8 @@ async function getAllAttempts(req, res){
         params.push(req.params.classroom);
       }
   
-      const [results, fields] = await databaseController.connection.execute(query, params);
-  
+      const [results] = await databaseController.connection.execute(query, params);
+      
       res.status(200).json(results);
     }
     catch(error){
@@ -137,7 +141,7 @@ async function getAverageAttempts(req, res){
         params.push(req.params.classroom);
       }
   
-      const [results, fields] = await databaseController.connection.execute(query, params);
+      const [results] = await databaseController.connection.execute(query, params);
   
       res.status(200).json(results);
     }
@@ -165,7 +169,7 @@ async function uploadAttempt(req, res){
     const attempt = req.body;
 
     // Obtain the first id from the teams table
-    const [results_id, fields_id] = await databaseController.connection.execute(`SELECT team_id FROM Teams WHERE Team_year = ? and Team_classroom = ? and Team_name = ?`, [attempt.year, attempt.classroom, attempt.name]);
+    const [results_id] = await databaseController.connection.execute(`SELECT team_id FROM Teams WHERE Team_year = ? and Team_classroom = ? and Team_name = ?`, [attempt.year, attempt.classroom, attempt.name]);
 
     let teamId = null;
 
@@ -189,7 +193,7 @@ async function uploadAttempt(req, res){
 
     console.log(`Inserting values: ${teamId}, ${attempt.current_cars}, ${attempt.total_arrived} ${datetime}`)
 
-    const [results_insert, fields_insert] = await databaseController.connection.execute(insertQuery, [teamId, attempt.current_cars,  datetime, attempt.total_arrived]);
+    const [_results_insert, _fields_insert] = await databaseController.connection.execute(insertQuery, [teamId, attempt.current_cars,  datetime, attempt.total_arrived]);
 
     res.status(200).json({message: "Attempt uploaded successfully"});
   }

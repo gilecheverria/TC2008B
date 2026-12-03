@@ -2,7 +2,7 @@ import requests
 import json
 
 url = "http://10.49.12.56:5000/api/"
-endpoint = "validate_attempt"
+endpoint = "attempt"
 
 data = {
     "year" : 2024,

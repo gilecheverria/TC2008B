@@ -1,7 +1,7 @@
 import requests
 import json
 
-url = "http://localhost:5000/api/"
+url = "http://10.49.12.56:5000/api/"
 endpoint = "validate_attempt"
 
 data = {

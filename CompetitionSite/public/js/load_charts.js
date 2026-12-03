@@ -20,8 +20,15 @@ const colors = [
 ];
 
 async function getData(url) {
-    const respose = await fetch(url, {method: 'GET'});
-    const data = await respose.json();
+    const response = await fetch(url, {method: 'GET'});
+    const data = await response.json().catch(() => null);
+    if (!response.ok) {
+        const detail = (data && data.message) ? `: ${data.message}` : '';
+        throw new Error(`API ${url} failed with HTTP ${response.status}${detail}`);
+    }
+    if (!Array.isArray(data)) {
+        throw new Error(`API ${url} did not return a list of attempts`);
+    }
     return data;
 }
 
@@ -63,7 +70,13 @@ async function update_chart(){
         const yearID = document.getElementById('yearID').value;
         const classRoomID = document.getElementById('classRoomID').value;  
         const query = url + endpoint + '/' + yearID + '/' + classRoomID;  
-        const data = await getData(query);
+        let data;
+        try {
+            data = await getData(query);
+        } catch (err) {
+            console.error('Failed to load attempts:', err.message);
+            return;
+        }
 
         const teamNames = data.map((row) => row['Team_name']);
         const valuesCurrent = data.map((row) => row['attempt_current_cars']);

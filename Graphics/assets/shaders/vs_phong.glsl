@@ -2,33 +2,27 @@
 in vec4 a_position;
 in vec3 a_normal;
 
-// Scene uniforms
+uniform mat4 u_worldViewProjection;
+
+//Uniforms for lightining
+uniform mat4 u_world; //transformations on the object. now we apply it to the normal.
+uniform mat4 u_worldInverseTransform;
+
 uniform vec3 u_lightWorldPosition;
 uniform vec3 u_viewWorldPosition;
 
-// Model uniforms
-uniform mat4 u_world;
-uniform mat4 u_worldInverseTransform;
-uniform mat4 u_worldViewProjection;
-
-// Transformed normals
-out vec3 v_normal;
-out vec3 v_surfaceToLight;
-out vec3 v_surfaceToView;
+//variable to share data with the Fragment shader.
+out vec3 v_normalVector;
+out vec3 v_surfToLight;
 
 void main() {
-    // Transform the position of the vertices
+    v_normalVector = (u_worldInverseTransform * vec4(a_normal,0)).xyz;
+
+    //Position after transforming the object
+    vec3 transformedPos = (u_world * a_position).xyz;
+
+    v_surfToLight = u_lightWorldPosition - transformedPos;
+
     gl_Position = u_worldViewProjection * a_position;
 
-    // Transform the normal vector along with the object
-    v_normal = mat3(u_worldInverseTransform) * a_normal;
-
-    // Get world position of the surface
-    vec3 surfaceWorldPosition = (u_world * a_position).xyz;
-
-    // Direction from the surface to the light
-    v_surfaceToLight = u_lightWorldPosition - surfaceWorldPosition;
-
-    // Direction from the surface to the view
-    v_surfaceToView = u_viewWorldPosition - surfaceWorldPosition;
 }
